@@ -15,7 +15,7 @@ resource "aws_lambda_function" "mpi_read_lambda" {
 
   environment {
     variables = {
-      TABLE_NAME      = "mpi_global_table"
+      TABLE_NAME      = var.mpi_table_name
       SALT_PARAM_NAME = var.salt_param_name
     }
   }

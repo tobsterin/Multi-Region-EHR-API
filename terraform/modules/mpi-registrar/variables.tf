@@ -19,8 +19,13 @@ variable "mapping_table_name" {
   type        = string
 }
 
+variable "mpi_table_name" {
+  description = "The name of the MPI global table (the same in every replica region)."
+  type        = string
+}
+
 variable "mapping_table_arn" {
-  description = "The ARN of the MPI table."
+  description = "The ARN of the DynamoDB mapping table."
   type        = string
 }
 

@@ -6,6 +6,10 @@ data "aws_kms_key" "ssm_key" {
   key_id = "alias/aws/ssm"
 }
 
+locals {
+  mpi_table_arn = "arn:aws:dynamodb:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:table/${var.mpi_table_name}"
+}
+
 # Role + Policy
 resource "aws_iam_role" "mpi_registrar_lambda_role" {
   name = "mpi_registrar_lambda_role-${var.region_suffix}"
@@ -36,7 +40,8 @@ resource "aws_iam_role_policy" "mpi_registrar_lambda_policy" {
         ]
         Effect = "Allow"
         Resource = [
-          "arn:aws:ssm:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:parameter/mpi/salt"
+          # salt_param_name already starts with "/", so no slash after "parameter".
+          "arn:aws:ssm:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:parameter${var.salt_param_name}"
         ]
       },
       {
@@ -53,7 +58,7 @@ resource "aws_iam_role_policy" "mpi_registrar_lambda_policy" {
         ]
         Effect = "Allow"
         Resource = [
-          "arn:aws:dynamodb:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:table/mpi_global_table"
+          local.mpi_table_arn
         ]
       },
       #DynamoDB Patient Stream
@@ -74,7 +79,7 @@ resource "aws_iam_role_policy" "mpi_registrar_lambda_policy" {
         ]
         Effect = "Allow"
         Resource = [
-          "arn:aws:dynamodb:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:table/mpi_global_table",
+          local.mpi_table_arn,
         ]
       },
       # Regional Mapping Table Write
@@ -84,7 +89,7 @@ resource "aws_iam_role_policy" "mpi_registrar_lambda_policy" {
         ]
         Effect = "Allow"
         Resource = [
-          "arn:aws:dynamodb:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:table/${var.mapping_table_name}"
+          var.mapping_table_arn
         ]
       },
       #CloudWatch Logs
