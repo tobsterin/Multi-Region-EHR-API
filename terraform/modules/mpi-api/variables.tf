@@ -1,5 +1,5 @@
-variable "table_arn" {
-  description = "The ARN of the DynamoDB table."
+variable "mpi_table_name" {
+  description = "The name of the MPI global table (the same in every replica region)."
   type        = string
 }
 

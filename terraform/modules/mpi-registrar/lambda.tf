@@ -16,7 +16,7 @@ resource "aws_lambda_function" "mpi_registrar_lambda" {
 
   environment {
     variables = {
-      TABLE_NAME         = "mpi_global_table"
+      TABLE_NAME         = var.mpi_table_name
       MAPPING_TABLE_NAME = var.mapping_table_name
       REGION             = var.region_suffix
       SALT_PARAM_NAME    = var.salt_param_name

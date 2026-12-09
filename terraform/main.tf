@@ -31,7 +31,7 @@ module "mpi_table" {
 module "mpi_api_de" {
   source               = "./modules/mpi-api"
   region_suffix        = "de"
-  table_arn            = module.mpi_table.table_arn
+  mpi_table_name       = module.mpi_table.table_name
   lambda_layer_arn     = module.lambda_layer_de.layer_arn
   salt_param_name      = "/mpi/salt"
   cognito_client_id    = module.cognito.cognito_user_pool_client_id
@@ -43,6 +43,7 @@ module "mpi_registrar_de" {
   dynamodbstream_arn = module.regional_vault_de.stream_arn
   mapping_table_name = module.mapping_table_de.mapping_table_name
   mapping_table_arn  = module.mapping_table_de.mapping_table_arn
+  mpi_table_name     = module.mpi_table.table_name
   lambda_layer_arn   = module.lambda_layer_de.layer_arn
   region_suffix      = "de"
   salt_param_name    = "/mpi/salt"
@@ -52,7 +53,7 @@ module "mpi_registrar_de" {
 module "mpi_api_fr" {
   source               = "./modules/mpi-api"
   region_suffix        = "fr"
-  table_arn            = module.mpi_table.table_arn
+  mpi_table_name       = module.mpi_table.table_name
   salt_param_name      = "/mpi/salt"
   cognito_client_id    = module.cognito.cognito_user_pool_client_id
   cognito_user_pool_id = module.cognito.cognito_user_pool_id
@@ -64,6 +65,7 @@ module "mpi_registrar_fr" {
   dynamodbstream_arn = module.regional_vault_fr.stream_arn
   mapping_table_name = module.mapping_table_fr.mapping_table_name
   mapping_table_arn  = module.mapping_table_fr.mapping_table_arn
+  mpi_table_name     = module.mpi_table.table_name
   lambda_layer_arn   = module.lambda_layer_fr.layer_arn
   region_suffix      = "fr"
   salt_param_name    = "/mpi/salt"
@@ -73,7 +75,7 @@ module "mpi_registrar_fr" {
 module "mpi_api_uk" {
   source               = "./modules/mpi-api"
   region_suffix        = "uk"
-  table_arn            = module.mpi_table.table_arn
+  mpi_table_name       = module.mpi_table.table_name
   salt_param_name      = "/mpi/salt"
   cognito_client_id    = module.cognito.cognito_user_pool_client_id
   cognito_user_pool_id = module.cognito.cognito_user_pool_id
@@ -85,6 +87,7 @@ module "mpi_registrar_uk" {
   dynamodbstream_arn = module.regional_vault_uk.stream_arn
   mapping_table_name = module.mapping_table_uk.mapping_table_name
   mapping_table_arn  = module.mapping_table_uk.mapping_table_arn
+  mpi_table_name     = module.mpi_table.table_name
   lambda_layer_arn   = module.lambda_layer_uk.layer_arn
   region_suffix      = "uk"
   salt_param_name    = "/mpi/salt"
