@@ -1,21 +1,31 @@
 # Multi-Region EHR API
 
+**How can a clinician find out where a patient has records without collecting everyone’s clinical history in one database?**
+
+I built this independent AWS prototype to explore that question across the UK, Germany and France. A patient may have a different identifier in each country. The first decision was to separate **finding a record** from **reading it**.
+
 <img src="./assets/federated-identity.svg" width="100%"
-     alt="Three patient records for the same person — in the UK, Germany and France — resolving to one pseudonymised identity in a global master patient index, while every clinical record stays in its own region" />
+     alt="Three regional records linked through a shared identity index. Each clinical history stays in its own regional store." />
 
-Cross-border health record prototype, FHIR-aligned, designed for GDPR data residency.
-UK · Germany · France
-Terraform · Python · FHIR R4 · DynamoDB · Lambda · API Gateway · Cognito
+## What works today
 
-The prototype explores a simple constraint:
+| Requirement | Design decision | How to check it |
+| --- | --- | --- |
+| Locate linked records across regions | Keep encounters and observations in regional stores. Share pseudonymised identity references through a master patient index (MPI). | Follow one patient through three registrations in section 5. Check which regions are linked and what the index contains. |
+| Restrict access to clinical information | Check the user’s role after authentication. An auditor can sign in but cannot read patient data. | Compare the clinician and auditor requests in section 4. |
+| Protect an existing identity link | Use conditional writes so a conflicting registration cannot silently replace an established link. | See the registration cases and limitations in sections 2 and 5. |
 
-**The patient can cross a border. The clinical record doesn't have to.**
+A shared index answers *where might there be relevant records?* It cannot prove that a person supplied the correct foreign identifier. The prototype also has a registration-order limitation. Both matter before a clinician could rely on the result.
 
-One person can have records in several healthcare systems, each using its own national identifier. Those systems need to recognise that the records belong to the same person — without building a central clinical database. So the federated Master Patient Index stores pseudonymised identifiers and UUIDs, never clinical records.
+## What remains a design proposal
 
-The residency constraint is what makes the design interesting. Rather than treating "keep the data in its own region" as configuration, the prototype treats it as a boundary the architecture cannot cross: the only things that leave a region are a salted hash and a UUID.
+**Cross-border clinical retrieval is not implemented.** Section 7 describes the proposed read path. I’m also exploring whether a GP could start with a summary prepared in each source region and request the underlying encounter separately. A summary would itself disclose clinical information, so it would need its own access decision.
 
-The current implementation covers regional patient and clinical stores, pseudonymised identity linking, authentication and RBAC, automated MPI registration, and the infrastructure to support federated retrieval. Cross-border clinical retrieval is the next milestone.
+One requirement I’ve written for GP review concerns incomplete information. If a region cannot be reached, the summary should flag the gap. An empty response, an outage and a refusal are different outcomes. Who investigates a refusal, and what the requesting clinician should see, are open questions. The summary has not been clinically validated or deployed.
+
+This is a learning project using simplified FHIR R4 structures. Regional storage is a design constraint for this prototype. It makes no claim of regulatory compliance or suitability for patient care.
+
+**Stack** · Python · AWS Lambda · API Gateway · Cognito · DynamoDB · Terraform
 
 ---
 
@@ -363,13 +373,13 @@ The regional mapping tables are the hinge of the read path.
 
 The MPI answers *which UUID* and *which regions*. The regional mapping table answers *which local patient ID*. Only then can the regional clinical store be queried. The local patient ID stays inside the region that issued it, and the requesting region persists nothing.
 
-### Planned read path
+### Planned read path for individual clinical records
 
 1. A clinician asks for a patient's history across borders, starting from the patient's record in their own region. No foreign identifier is needed.
 2. The history Lambda hashes the patient's national ID and resolves the `patient_uuid` from the MPI.
 3. It queries the MPI's `patient_uuid` index for every region that identity is registered in.
 4. It sends the UUID to each of those regions, together with the clinician's identity and purpose of use.
-5. Each region resolves `patient_uuid → patient_id` in its own mapping table, reads its clinical table, and returns the records.
+5. Each source region checks whether the request is permitted. If authorised, it resolves `patient_uuid → patient_id` in its own mapping table, reads its clinical table and returns the permitted records.
 6. The requesting region combines the records in memory, labels each with the region it came from, and flags any region that did not answer, so an incomplete history never looks complete.
 7. Nothing is written to the MPI or to the requesting region, and UUIDs, hashes and local patient IDs never reach the clinician.
 
@@ -415,7 +425,7 @@ The rule is checkable rather than aspirational: the registrar holds no write per
 
 Each is enforced structurally rather than by convention.
 
-**Cross-region data leakage** — only pseudonymised MPI pointers cross regions; clinical data remains regional. What actually crosses a border is a salted hash and a UUID, neither of which identifies a person without the salt, and the salt never leaves Parameter Store.
+**Regional storage** — clinical records remain in regional stores. The shared index holds salted identifier hashes, UUIDs and region references. These links are sensitive even though the index excludes raw national identifiers and clinical notes.
 
 **Silent identity overwrite** — conditional writes prevent established hash → UUID and UUID → patient ID bindings from being replaced by conflicting values. This is a patient-safety property before anything else: a wrongly merged identity files one person's clinical history under another's name.
 
